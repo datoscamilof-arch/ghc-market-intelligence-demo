@@ -1,3 +1,4 @@
+from .example_data import EXAMPLE_NAME, import_example
 """Business-facing demonstration workflow."""
 import json
 from collections import Counter
@@ -281,23 +282,35 @@ def candidate_table(batch, group, words, reference_warning=False):
     return sorted(chosen), verify_key, members
 
 
-def show(db):
+def reset_demo_screen():
+    epoch = st.session_state.get('screen_epoch', 0) + 1
+    st.session_state.clear()
+    st.session_state['screen_epoch'] = epoch
+
+
+def show(db, example_data=None):
     st.title('Prototipo de análisis de catálogos')
-    st.write('Herramienta de demostración para identificar, revisar y organizar posibles equivalencias entre productos a partir de archivos Excel.')
-    if st.session_state.get('notice'):
-        st.success(st.session_state.pop('notice'))
-    preview_action(db)
+    st.write('Analiza un catálogo, revisa posibles equivalencias y descarga el resultado en Excel.')
+    st.button('COMENZAR DE CERO', type='primary', key='reset_demo_screen', on_click=reset_demo_screen)
+    st.caption('Vuelve a la pantalla inicial. El historial almacenado se conserva.')
+    st.info('Demostración pública. Utilice únicamente datos sintéticos y no cargue información confidencial.')
     st.subheader('1 · Cargar archivo')
-    with st.expander('Seleccionar Excel o CSV', expanded=not bool(batches(db))):
+    if example_data is not None:
+        st.write('**Catálogo sintético de 1.500 registros**')
+        st.download_button('Descargar catálogo de 1.500 registros', example_data, EXAMPLE_NAME,
+                           mime='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+        if st.button('Analizar catálogo sintético de 1.500 registros'):
+            batch = import_example(db, example_data)
+            st.session_state['ui_active_batch'] = batch
+            st.rerun()
+    active = st.session_state.get('ui_active_batch')
+    with st.expander('Cargar otro Excel o CSV', expanded=active is None):
         upload(db)
-    items = batches(db)
-    if not items:
-        st.info('Cargue un archivo para comenzar. Después podrá elegir las columnas y analizar el catálogo.')
+    batch = st.session_state.get('ui_active_batch')
+    if batch is None:
+        st.info('Descarga el ejemplo o carga un archivo para comenzar.')
         return
-    labels = {b['id']: b['filename'] for b in items}
-    preferred = st.session_state.get('group_batch')
-    batch = st.selectbox('Archivo de trabajo', list(labels), index=list(labels).index(preferred) if preferred in labels else 0,
-                         format_func=lambda i: labels[i], key='demo_batch_' + str(preferred))
+    preview_action(db)
     records = db.records(batch)
     reference_column = db.query('SELECT reference_column FROM batches WHERE id=?', (batch,))[0]['reference_column']
     reference_warning = questionable_reference_column(reference_column)
