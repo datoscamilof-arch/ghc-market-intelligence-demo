@@ -1,4 +1,7 @@
 from pathlib import Path
+from io import BytesIO
+
+import pandas as pd
 
 import streamlit as st
 
@@ -22,5 +25,16 @@ st.markdown('''<style>
     header[data-testid="stHeader"] {background:transparent;}
     [data-testid="stToolbar"] {visibility:hidden;}
 </style>''', unsafe_allow_html=True)
+st.info('Demostración pública. Utilice únicamente datos sintéticos y no cargue información confidencial.')
+sample = BytesIO()
+pd.DataFrame({'Producto': [
+    'GASA ESTERIL 10X10 CM', 'GASA 10 X 10 CM ESTERIL',
+    'GASA ESTERIL 10X20 CM', 'SONDA PARA SUCCION N8',
+    'SONDA PARA SUCCION N16', 'MASCARA DE VENTURI ADULTO',
+    'CANULA NASAL ADULTO'
+]}).to_excel(sample, index=False, sheet_name='Ejemplo')
+st.download_button('Descargar ejemplo sintético', sample.getvalue(),
+                   'ejemplo_sintetico.xlsx',
+                   mime='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
 db = Database(ROOT / 'data' / 'prototipo_demo.sqlite3')
 demo_view.show(db)
