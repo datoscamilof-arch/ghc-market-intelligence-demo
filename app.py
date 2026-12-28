@@ -27,14 +27,19 @@ st.markdown('''<style>
 </style>''', unsafe_allow_html=True)
 st.info('Demostración pública. Utilice únicamente datos sintéticos y no cargue información confidencial.')
 sample = BytesIO()
-pd.DataFrame({'Producto': [
+sample_frame = pd.DataFrame({'Producto': [
     'GASA ESTERIL 10X10 CM', 'GASA 10 X 10 CM ESTERIL',
     'GASA ESTERIL 10X20 CM', 'SONDA PARA SUCCION N8',
     'SONDA PARA SUCCION N16', 'MASCARA DE VENTURI ADULTO',
     'CANULA NASAL ADULTO'
-]}).to_excel(sample, index=False, sheet_name='Ejemplo')
+]})
+sample_frame.to_excel(sample, index=False, sheet_name='Ejemplo')
 st.download_button('Descargar ejemplo sintético', sample.getvalue(),
                    'ejemplo_sintetico.xlsx',
                    mime='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
 db = Database(ROOT / 'data' / 'prototipo_demo.sqlite3')
+if st.button('Cargar catálogo sintético de ejemplo'):
+    batch = db.import_batch('ejemplo_sintetico.xlsx', 'Ejemplo', 'Producto', sample_frame, sample.getvalue())
+    st.session_state['group_batch'] = batch
+    st.rerun()
 demo_view.show(db)
