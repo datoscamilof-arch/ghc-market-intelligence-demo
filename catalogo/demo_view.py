@@ -281,7 +281,7 @@ def candidate_table(batch, group, words, reference_warning=False):
     return sorted(chosen), verify_key, members
 
 
-def show(db, sample_controls=None):
+def show(db):
     st.title('Prototipo de análisis de catálogos')
     st.write('Herramienta de demostración para identificar, revisar y organizar posibles equivalencias entre productos a partir de archivos Excel.')
     if st.session_state.get('notice'):
@@ -289,8 +289,6 @@ def show(db, sample_controls=None):
     preview_action(db)
     st.subheader('1 · Cargar archivo')
     with st.expander('Seleccionar Excel o CSV', expanded=not bool(batches(db))):
-        if sample_controls:
-            sample_controls()
         upload(db)
     items = batches(db)
     if not items:
