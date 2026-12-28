@@ -27,7 +27,8 @@ def proposals(records, words, rejected):
 
 
 def upload(db):
-    file = st.file_uploader("Cargar Excel o CSV", type=["xlsx", "xls", "csv"])
+    file = st.file_uploader("Cargar Excel o CSV", type=["xlsx", "xls", "csv"],
+                            key=f'catalog_upload_{st.session_state.get("screen_epoch", 0)}')
     if not file:
         return
     try:
@@ -48,8 +49,9 @@ def upload(db):
                            format_func=lambda c: "Sin referencia" if c is None else str(c))
         st.caption(f"{len(frame)} registros encontrados.")
         if st.button("Analizar catálogo", type="primary"):
-            ident = db.import_batch(file.name, sheet, name, frame, content, reference_column=ref)
-            st.session_state["group_batch"] = ident
+            clean_frame = frame.drop(columns=[c for c in frame.columns if str(c).strip().casefold() == "clave_control_no_importar"])
+            ident = db.import_batch(file.name, sheet, name, clean_frame, content, reference_column=ref)
+            st.session_state["ui_active_batch"] = ident
             st.rerun()
     except ValueError as exc:
         st.error(str(exc))
